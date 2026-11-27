@@ -1,7 +1,7 @@
 "use client"
 
 
-import {useState, useEffect } from 'react'
+import React, {useState, useEffect } from 'react'
 import Navbar from "@/components/Navbar";
 import axios from 'axios'
 
@@ -66,7 +66,7 @@ function categoryStyle(category: string) {
 
 function money(value: number) {
   const amount = Number(value)
-  if (!Number.isFinite(amount)) return "KSh —"
+  if (!Number.isFinite(amount)) return "KSh ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â"
   if (amount >= 1_000_000_000) return `KSh ${(amount / 1_000_000_000).toFixed(2)}B`
   if (amount >= 1_000_000) return `KSh ${(amount / 1_000_000).toFixed(2)}M`
   if (amount >= 1_000) return `KSh ${(amount / 1_000).toFixed(1)}K`
@@ -101,8 +101,10 @@ export default function Tenders(){
     const [file, setFile ] = useState<File | null>(null)
     const [notice, setNotice ] = useState<{ type: "success" | "error"; message: string } | null>(null)
     const [control, setControl ] = useState(false)
+    const [expandedTender, setExpandedTender] = useState<number | null>(null)
 
     const handleApply = async(data:Tender) => { 
+        console.log("I have been invocked", data)
         if (Number(bidAmount) > Number(data.budget || 0)) {
             setNotice({ type: "error", message: "Cannot bid greater than budget" })
             setTimeout(() => setNotice(null), 5000)
@@ -160,7 +162,7 @@ export default function Tenders(){
             }
         }
         fetchData()
-    },[])
+    },[control])
     useEffect(() => { 
         console.log("this is the user id", localStorage.getItem("user_id"))
     },[])
@@ -204,7 +206,7 @@ export default function Tenders(){
             >
                 <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/90 dark:bg-white/20" />
                 <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${notice.type === "success" ? "bg-emerald-600" : "bg-red-600"}`}>
-                    <span className="text-[11px] font-bold text-white">{notice.type === "success" ? "✓" : "!"}</span>
+                    <span className="text-[11px] font-bold text-white">{notice.type === "success" ? "ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ" : "!"}</span>
                 </span>
                 <p className="min-w-0 flex-1 text-sm font-medium">{notice.message}</p>
                 <button
@@ -228,7 +230,7 @@ export default function Tenders(){
                 <div className="absolute left-1/2 top-0 h-72 w-72 -translate-x-1/2 animate-pulse rounded-full bg-lime-300/20 blur-3xl [animation-duration:22s] dark:bg-lime-400/10" />
             </div>
 
-            <main className="relative mx-auto w-full max-w-7xl px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
+            <main className="relative w-full px-4 pb-20 pt-28 sm:px-6 lg:px-8 sm:pt-32">
                 <section className={`relative overflow-hidden rounded-[2rem] p-6 sm:p-10 ${GLASS_PANEL}`}>
                     <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/90 dark:bg-white/20" />
                     <span aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-400/20 blur-3xl dark:bg-emerald-500/15" />
@@ -393,133 +395,75 @@ export default function Tenders(){
                     </div>
 
                     {applications.length > 0 && (
-                        <div className="mt-5 space-y-4">
-                            {applications.map((app, index) => {
-                                const style = categoryStyle(app.category)
-                                const share = totalBudget > 0 ? (Number(app.budget || 0) / totalBudget) * 100 : 0
-                                return (
-                                    <details key={app.id} className={`group overflow-hidden rounded-3xl ${GLASS_PANEL}`}>
-                                        <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4 [&::-webkit-details-marker]:hidden sm:flex-nowrap">
-                                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/60 bg-white/50 text-[10px] font-bold text-stone-500 dark:border-white/10 dark:bg-white/5 dark:text-stone-300">
-                                                {String(index + 1).padStart(2, "0")}
-                                            </span>
-                                            <div className="min-w-0 flex-1">
-                                                <p className="truncate text-sm font-semibold text-stone-900 dark:text-white">{app.title}</p>
-                                                <p className="mt-0.5 line-clamp-1 text-[11px] text-stone-500 dark:text-stone-400">{app.description || "No description provided."}</p>
-                                            </div>
-                                            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ring-1 ${style.chip}`}>
-                                                <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
-                                                {app.category || "Uncategorised"}
-                                            </span>
-                                            <span className="shrink-0 text-sm font-semibold text-stone-900 dark:text-white">{money(Number(app.budget))}</span>
-                                            <span className="flex shrink-0 items-center gap-2 text-[11px] font-medium text-stone-500 dark:text-stone-400">
-                                                {formatDeadline(app.deadline)}
-                                                <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/60 bg-white/50 transition-transform group-open:rotate-180 dark:border-white/10 dark:bg-white/5">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">
-                                                        <path d="m6 9 6 6 6-6" />
-                                                    </svg>
-                                                </span>
-                                            </span>
-                                        </summary>
-
-                                        <div className="border-t border-white/60 px-5 py-6 dark:border-white/10 sm:px-6">
-                                            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                                                <div className="lg:col-span-5">
-                                                    <div className="flex items-center justify-between gap-3">
-                                                        <div>
-                                                            <h3 className="text-sm font-semibold text-stone-900 dark:text-white">Tender details</h3>
-                                                            <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">TENDER #{app.id}</p>
-                                                        </div>
-                                                        <span className="rounded-full border border-white/60 bg-white/50 px-2.5 py-1 text-[10px] font-semibold text-stone-500 dark:border-white/10 dark:bg-white/5 dark:text-stone-300">Individual view</span>
-                                                    </div>
-
-                                                    <dl className="mt-4">
-                                                        {[
-                                                            { label: "Category", value: app.category || "Uncategorised" },
-                                                            { label: "Budget", value: money(Number(app.budget)) },
-                                                            { label: "Deadline", value: formatDeadline(app.deadline) },
-                                                            { label: "Lender", value: `#${app.lender_id}` },
-                                                            { label: "Capital share", value: `${share.toFixed(1)}%` },
-                                                        ].map((item) => (
-                                                            <div key={item.label} className="flex items-center justify-between gap-3 border-b border-white/50 py-2.5 last:border-0 dark:border-white/5">
-                                                                <dt className="text-[11px] font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500">{item.label}</dt>
-                                                                <dd className="text-right text-xs font-semibold text-stone-800 dark:text-stone-100">{item.value}</dd>
-                                                            </div>
-                                                        ))}
-                                                    </dl>
-
-                                                    <div className="mt-4 rounded-2xl border border-white/60 bg-white/40 p-4 dark:border-white/10 dark:bg-white/5">
-                                                        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-400 dark:text-stone-500">Scope &amp; requirements</p>
-                                                        <p className="mt-2 text-xs leading-relaxed text-stone-600 dark:text-stone-300">{app.description || "No description provided."}</p>
-                                                    </div>
-                                                </div>
-
-                                                <div className="lg:col-span-7">
-                                                    <div className="rounded-3xl border border-white/60 bg-white/40 p-5 dark:border-white/10 dark:bg-white/5 sm:p-6">
-                                                        <div className="flex items-center justify-between gap-3">
-                                                            <div>
-                                                                <h3 className="text-sm font-semibold text-stone-900 dark:text-white">Apply for this tender</h3>
-                                                                <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">Complete the details below to submit your application.</p>
-                                                            </div>
-                                                            <span className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`} />
-                                                        </div>
-
-                                                        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                                            <div>
-                                                                <label htmlFor={`applicant-company-${app.id}`} className="mb-1.5 block text-xs font-medium text-stone-700 dark:text-stone-200">Company Name</label>
-                                                                <input id={`applicant-company-${app.id}`} type="text" placeholder="Your company name" className={APPLICATION_INPUT} value={company}  onChange={e => setCompany(e.target.value)} />
-                                                            </div>
-                                                            <div>
-                                                                <label htmlFor={`applicant-bid-${app.id}`} className="mb-1.5 block text-xs font-medium text-stone-700 dark:text-stone-200">Bid Amount</label>
-                                                                <div className="relative">
-                                                                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-stone-400 dark:text-stone-500">KSh</span>
-                                                                    <input id={`applicant-bid-${app.id}`} type="number" placeholder="0" className={`${APPLICATION_INPUT} pl-12 ${bidAmount > Number(app.budget || 0) ? "border-red-400/70 focus:border-red-500/70 focus:shadow-[0_0_0_2px_rgba(239,68,68,0.22)] dark:border-red-400/50 dark:focus:border-red-400/70 dark:focus:shadow-[0_0_0_2px_rgba(248,113,113,0.18)]" : ""}`} value={bidAmount} onChange={e => setBidAmount(Number(e.target.value))} />
-                                                                </div>
-                                                                {bidAmount > Number(app.budget || 0) && (
-                                                                    <div className="mt-2 flex items-start gap-2 rounded-xl border border-red-300/60 bg-red-50/80 px-3 py-2 text-[11px] font-medium text-red-700 dark:border-red-400/30 dark:bg-red-500/10 dark:text-red-300">
-                                                                        <svg viewBox="0 0 20 20" fill="none" className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden>
-                                                                            <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.6" />
-                                                                            <path d="M10 6v4.5M10 13.5h.01" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                                                                        </svg>
-                                                                        <span>Bid amount cannot exceed the tender budget ({money(Number(app.budget))}).</span>
+                        <div className={`mt-5 overflow-hidden rounded-3xl ${GLASS_PANEL}`}>
+                            <div className="overflow-x-auto">
+                                <table className="min-w-full text-left text-sm">
+                                    <thead className="border-b border-white/60 bg-white/35 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500 dark:border-white/10 dark:bg-white/5 dark:text-stone-400">
+                                        <tr>
+                                            <th className="px-4 py-4 sm:px-6">ID</th>
+                                            <th className="px-4 py-4">Title</th>
+                                            <th className="px-4 py-4">Category</th>
+                                            <th className="px-4 py-4">Budget</th>
+                                            <th className="px-4 py-4">Deadline</th>
+                                            <th className="px-4 py-4">Lender ID</th>
+                                            <th className="px-4 py-4">Description</th>
+                                            <th className="px-4 py-4 sm:px-6">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-white/50 dark:divide-white/10">
+                                        {applications.map((app) => {
+                                            const style = categoryStyle(app.category)
+                                            const share = totalBudget > 0 ? (Number(app.budget || 0) / totalBudget) * 100 : 0
+                                            const open = expandedTender === app.id
+                                            return (
+                                                <React.Fragment key={app.id}>
+                                                    <tr className="align-top transition-colors hover:bg-white/35 dark:hover:bg-white/5">
+                                                        <td className="px-4 py-4 font-semibold text-stone-900 dark:text-white sm:px-6">#{app.id}</td>
+                                                        <td className="px-4 py-4 font-semibold text-stone-900 dark:text-white">{app.title}</td>
+                                                        <td className="px-4 py-4"><span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ring-1 ${style.chip}`}><span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />{app.category || "Uncategorised"}</span></td>
+                                                        <td className="px-4 py-4 font-semibold text-stone-900 dark:text-white">{money(Number(app.budget))}</td>
+                                                        <td className="px-4 py-4 text-stone-600 dark:text-stone-300">{formatDeadline(app.deadline)}</td>
+                                                        <td className="px-4 py-4 text-stone-600 dark:text-stone-300">#{app.lender_id}</td>
+                                                        <td className="px-4 py-4 max-w-xs text-xs leading-relaxed text-stone-600 dark:text-stone-300">{app.description || "No description provided."}</td>
+                                                        <td className="px-4 py-4 sm:px-6"><button type="button" onClick={() => setExpandedTender(open ? null : app.id)} className="liquid-pill inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[11px] font-semibold text-stone-700 dark:text-stone-200">{open ? "Close" : "Apply"}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`}><path d="m6 9 6 6 6-6" /></svg></button></td>
+                                                    </tr>
+                                                    {open && (
+                                                        <tr>
+                                                            <td colSpan={8} className="bg-white/20 px-4 py-5 dark:bg-white/[0.03] sm:px-6">
+                                                                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                                                                    <div className="lg:col-span-5">
+                                                                        <div className="flex items-center justify-between gap-3"><div><h3 className="text-sm font-semibold text-stone-900 dark:text-white">Tender details</h3><p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">TENDER #{app.id}</p></div><span className="rounded-full border border-white/60 bg-white/50 px-2.5 py-1 text-[10px] font-semibold text-stone-500 dark:border-white/10 dark:bg-white/5 dark:text-stone-300">{share.toFixed(1)}% capital</span></div>
+                                                                        <dl className="mt-4">{[{ label: "Category", value: app.category || "Uncategorised" },{ label: "Budget", value: money(Number(app.budget)) },{ label: "Deadline", value: formatDeadline(app.deadline) },{ label: "Lender", value: `#${app.lender_id}` }].map((item) => (<div key={item.label} className="flex items-center justify-between gap-3 border-b border-white/50 py-2.5 last:border-0 dark:border-white/5"><dt className="text-[11px] font-medium uppercase tracking-wider text-stone-400 dark:text-stone-500">{item.label}</dt><dd className="text-right text-xs font-semibold text-stone-800 dark:text-stone-100">{item.value}</dd></div>))}</dl>
+                                                                        <div className="mt-4 rounded-2xl border border-white/60 bg-white/40 p-4 dark:border-white/10 dark:bg-white/5"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-400 dark:text-stone-500">Scope &amp; requirements</p><p className="mt-2 text-xs leading-relaxed text-stone-600 dark:text-stone-300">{app.description || "No description provided."}</p></div>
                                                                     </div>
-                                                                )}
-                                                            </div>
-                                                            <div className="sm:col-span-2">
-                                                                <label htmlFor={`applicant-proposal-${app.id}`} className="mb-1.5 block text-xs font-medium text-stone-700 dark:text-stone-200">Proposal file</label>
-                                                                <div className="relative">
-                                                                    <label htmlFor={`applicant-proposal-${app.id}`} className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-emerald-400/50 bg-white/40 px-4 py-6 text-center transition hover:border-emerald-500/70 hover:bg-white/60 dark:border-emerald-400/20 dark:bg-white/5 dark:hover:border-emerald-400/40 dark:hover:bg-white/10">
-                                                                        <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/60 bg-white/60 text-emerald-600 dark:border-white/10 dark:bg-white/10 dark:text-emerald-300">
-                                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-                                                                                <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" />
-                                                                                <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-                                                                            </svg>
-                                                                        </span>
-                                                                        <span className="max-w-full truncate text-xs font-medium text-stone-600 dark:text-stone-300">{file ? file.name : "Click to upload your proposal"}</span>
-                                                                        <span className="text-[10px] text-stone-400 dark:text-stone-500">{file ? `${(file.size / 1024).toFixed(0)} KB · Click to replace` : "PDF, DOC or DOCX"}</span>
-                                                                    </label>
-                                                                    <input id={`applicant-proposal-${app.id}`} type="file" accept=".pdf,.doc,.docx" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={e => setFile(e.target.files?.[0]|| null)} />
+                                                                    <div className="lg:col-span-7">
+                                                                        <div className="rounded-3xl border border-white/60 bg-white/40 p-5 dark:border-white/10 dark:bg-white/5 sm:p-6">
+                                                                            <div className="flex items-center justify-between gap-3"><div><h3 className="text-sm font-semibold text-stone-900 dark:text-white">Apply for this tender</h3><p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">Complete the details below to submit your application.</p></div><span className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`} /></div>
+                                                                            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                                                                <div><label htmlFor={`applicant-company-${app.id}`} className="mb-1.5 block text-xs font-medium text-stone-700 dark:text-stone-200">Company Name</label><input id={`applicant-company-${app.id}`} type="text" placeholder="Your company name" className={APPLICATION_INPUT} value={company} onChange={e => setCompany(e.target.value)} /></div>
+                                                                                <div><label htmlFor={`applicant-bid-${app.id}`} className="mb-1.5 block text-xs font-medium text-stone-700 dark:text-stone-200">Bid Amount</label><div className="relative"><span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-stone-400 dark:text-stone-500">KSh</span><input id={`applicant-bid-${app.id}`} type="number" placeholder="0" className={`${APPLICATION_INPUT} pl-12 ${bidAmount > Number(app.budget || 0) ? "border-red-400/70 focus:border-red-500/70 focus:shadow-[0_0_0_2px_rgba(239,68,68,0.22)] dark:border-red-400/50 dark:focus:border-red-400/70 dark:focus:shadow-[0_0_0_2px_rgba(248,113,113,0.18)]" : ""}`} value={bidAmount} onChange={e => setBidAmount(Number(e.target.value))} /></div>{bidAmount > Number(app.budget || 0) && (<div className="mt-2 flex items-start gap-2 rounded-xl border border-red-300/60 bg-red-50/80 px-3 py-2 text-[11px] font-medium text-red-700 dark:border-red-400/30 dark:bg-red-500/10 dark:text-red-300"><svg viewBox="0 0 20 20" fill="none" className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden><circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.6" /><path d="M10 6v4.5M10 13.5h.01" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg><span>Bid amount cannot exceed the tender budget ({money(Number(app.budget))}).</span></div>)}</div>
+                                                                                <div className="sm:col-span-2"><label htmlFor={`applicant-proposal-${app.id}`} className="mb-1.5 block text-xs font-medium text-stone-700 dark:text-stone-200">Proposal file</label><div className="relative"><label htmlFor={`applicant-proposal-${app.id}`} className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-emerald-400/50 bg-white/40 px-4 py-6 text-center transition hover:border-emerald-500/70 hover:bg-white/60 dark:border-emerald-400/20 dark:bg-white/5 dark:hover:border-emerald-400/40 dark:hover:bg-white/10"><span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/60 bg-white/60 text-emerald-600 dark:border-white/10 dark:bg-white/10 dark:text-emerald-300"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" /><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg></span><span className="max-w-full truncate text-xs font-medium text-stone-600 dark:text-stone-300">{file ? file.name : "Click to upload your proposal"}</span><span className="text-[10px] text-stone-400 dark:text-stone-500">{file ? `${(file.size / 1024).toFixed(0)} KB - Click to replace` : "PDF, DOC or DOCX"}</span></label><input id={`applicant-proposal-${app.id}`} type="file" accept=".pdf,.doc,.docx" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={e => setFile(e.target.files?.[0]|| null)} /></div></div>
+                                                                            </div>
+                                                                             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/60 pt-5 dark:border-white/10"><p className="max-w-xs text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">Your application details will be shared with the lender for review.</p>
+                                                                             <button type="button" onClick={() => handleApply(app)} className={APPLY_BUTTON}><span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-[linear-gradient(180deg,rgba(255,255,255,0.35)_0%,rgba(255,255,255,0)_100%)]" />
+                                                                             <span className="relative">Apply Tender</span>
+                                                                             </button>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
                                                                 </div>
-                                                            </div>
-                                                        </div>
-
-                                                        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/60 pt-5 dark:border-white/10">
-                                                            <p className="max-w-xs text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">Your application details will be shared with the lender for review.</p>
-                                                            <button onClick={() => handleApply(app)} className={APPLY_BUTTON}>
-                                                                <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-[linear-gradient(180deg,rgba(255,255,255,0.35)_0%,rgba(255,255,255,0)_100%)]" />
-                                                                <span className="relative">Apply Tender</span>
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </details>
-                                )
-                            })}
+                                                            </td>
+                                                        </tr>
+                                                    )}
+                                                </React.Fragment>
+                                            )
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
-                    )}
 
+                    )}
                     {applications.length === 0 && (
                         <div className={`mt-5 flex flex-col items-center justify-center rounded-3xl px-6 py-16 text-center ${GLASS_PANEL}`}>
                             <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/60 bg-white/50 text-emerald-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] dark:border-white/10 dark:bg-white/5 dark:text-emerald-300">
@@ -538,9 +482,9 @@ export default function Tenders(){
                 </section>
 
                 <footer className="mt-10 flex flex-col gap-1 border-t border-white/60 px-1 pt-5 text-[11px] text-stone-400 sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:text-stone-500">
-                    <p>© MIZANI — Turning procurement data into commercial advantage.</p>
+                    <p>ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© MIZANI ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Turning procurement data into commercial advantage.</p>
                     <p>
-                        {applications.length} tenders · {money(totalBudget)} tracked
+                        {applications.length} tenders ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· {money(totalBudget)} tracked
                     </p>
                 </footer>
             </main>

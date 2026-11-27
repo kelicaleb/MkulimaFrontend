@@ -2,23 +2,40 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect  } from "react";
 import ThemeToggle from "./ThemeToggle";
+import axios from 'axios';
 
 const navLinks = [
   { label: "Home", href: "/" },
   { label: "Tenders", href: "/tenders", live: true },
-  { label: "Suppliers", href: "#suppliers" },
+  { label: "Applications", href: "/applications" },
   { label: "Projects", href: "#projects" },
   { label: "Insights", href: "#insights" },
 ];
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const[username, setUsername] = useState<string>('')
+
+  useEffect(() => { 
+    const fetchusername = async() => { 
+      try{ 
+        const user_id = localStorage.getItem("user_id")
+        const res = await axios.get(`${process.env.NEXT_PUBLIC_BACKEND_URL}/users/${user_id}`)
+        console.log("This is the username", res.data)
+        setUsername(res.data.first_name)
+      }
+      catch(err){ 
+        console.error("Failed to fetch username")
+      }
+    }
+    fetchusername()
+  },[])
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-6 sm:pt-5">
-      <div className="mx-auto w-full max-w-7xl">
+    <header className="fixed inset-x-0 top-0 z-50 px-4 pt-3 sm:px-6 sm:pt-5">
+      <div className="w-full">
         <nav
           aria-label="Primary"
           className="liquid-glass flex items-center gap-2 rounded-[26px] px-2.5 py-2 sm:gap-3 sm:px-4"
@@ -43,7 +60,7 @@ export default function Navbar() {
                 MIZANI
               </span>
               <span className="mt-1 hidden text-[9px] font-semibold uppercase tracking-[0.2em] text-emerald-700/70 sm:block dark:text-emerald-300/70">
-                Tender Intelligence
+               Welcome {username}
               </span>
             </span>
           </Link>
