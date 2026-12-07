@@ -2,13 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState, useEffect  } from "react";
 import ThemeToggle from "./ThemeToggle";
 import axios from 'axios';
 
 const navLinks = [
   { label: "Home", href: "/" },
-  { label: "Tenders", href: "/tenders", live: true },
+  { label: "Tenders", href: "/tenders" },
   { label: "Applications", href: "/applications" },
   { label: "Projects", href: "#projects" },
   { label: "Insights", href: "#insights" },
@@ -17,6 +18,7 @@ const navLinks = [
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const[username, setUsername] = useState<string>('')
+  const pathname = usePathname()
 
   useEffect(() => { 
     const fetchusername = async() => { 
@@ -72,22 +74,26 @@ export default function Navbar() {
 
           {/* Desktop links */}
           <ul className="hidden items-center gap-0.5 lg:flex">
-            {navLinks.map((link) => (
-              <li key={link.label}>
-                <Link
-                  href={link.href}
-                  className="nav-link inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium text-stone-600 hover:bg-white/60 hover:text-emerald-800 dark:text-stone-300 dark:hover:bg-white/10 dark:hover:text-emerald-200"
-                >
-                  {link.live && (
-                    <span className="relative flex h-1.5 w-1.5">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    </span>
-                  )}
-                  {link.label}
-                </Link>
-              </li>
-            ))}
+            {navLinks.map((link) => {
+              const isActive = pathname === link.href
+              return (
+                <li key={link.label}>
+                  <Link
+                    href={link.href}
+                    aria-current={isActive ? "page" : undefined}
+                    className="nav-link inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium text-stone-600 hover:bg-white/60 hover:text-emerald-800 dark:text-stone-300 dark:hover:bg-white/10 dark:hover:text-emerald-200"
+                  >
+                    {isActive && (
+                      <span className="relative flex h-1.5 w-1.5">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      </span>
+                    )}
+                    {link.label}
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
 
           {/* Actions */}
@@ -166,36 +172,40 @@ export default function Navbar() {
           <div className="min-h-0">
             <div className="liquid-glass-panel rounded-3xl p-3">
               <ul className="flex flex-col gap-0.5">
-                {navLinks.map((link) => (
-                  <li key={link.label}>
-                    <Link
-                      href={link.href}
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center justify-between rounded-2xl px-3.5 py-3 text-sm font-medium text-stone-700 transition-colors hover:bg-white/60 hover:text-emerald-800 dark:text-stone-200 dark:hover:bg-white/10 dark:hover:text-emerald-200"
-                    >
-                      <span className="flex items-center gap-2">
-                        {link.live && (
-                          <span className="relative flex h-1.5 w-1.5">
-                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-                            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          </span>
-                        )}
-                        {link.label}
-                      </span>
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="h-4 w-4 opacity-40"
+                {navLinks.map((link) => {
+                  const isActive = pathname === link.href
+                  return (
+                    <li key={link.label}>
+                      <Link
+                        href={link.href}
+                        onClick={() => setMenuOpen(false)}
+                        aria-current={isActive ? "page" : undefined}
+                        className="flex items-center justify-between rounded-2xl px-3.5 py-3 text-sm font-medium text-stone-700 transition-colors hover:bg-white/60 hover:text-emerald-800 dark:text-stone-200 dark:hover:bg-white/10 dark:hover:text-emerald-200"
                       >
-                        <path d="m9 18 6-6-6-6" />
-                      </svg>
-                    </Link>
-                  </li>
-                ))}
+                        <span className="flex items-center gap-2">
+                          {isActive && (
+                            <span className="relative flex h-1.5 w-1.5">
+                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+                              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                            </span>
+                          )}
+                          {link.label}
+                        </span>
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-4 w-4 opacity-40"
+                        >
+                          <path d="m9 18 6-6-6-6" />
+                        </svg>
+                      </Link>
+                    </li>
+                  )
+                })}
               </ul>
 
               <div className="mt-2 flex flex-col gap-2 border-t border-white/60 pt-3 dark:border-white/10">

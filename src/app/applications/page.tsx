@@ -63,19 +63,29 @@ function bidTone(percentage: number) {
 
 export default function applications(){
     const [data, setData ] = useState<TenderApplication[]>([])
+    const [search, setSearch] = useState<string>('')
+    const [status, setStatus ] = useState<string>('')
     useEffect(() => { 
         const fetchData = async() => {
             const user_id = localStorage.getItem("user_id") 
             try{ 
-                await axios.get(`${process.env.NEXT_PUBLIC_BACKEND_URL}/tenderapplication/getapplications/${user_id}`)
-                .then((res) => setData(res.data))
+               const res =  await axios.get(`${process.env.NEXT_PUBLIC_BACKEND_URL}/tenderapplication/getapplications/${user_id}`)
+               console.log("this is the res.data", res.data)
+               const searchedItems = res.data.filter((data:TenderApplication) => { 
+                if(!search && !status) return true 
+                return (search && data && data.title && data.title.toLowerCase().includes(search))
+                || (status && data && data.status && data.status.toLowerCase().includes(status.toLowerCase()))
+                
+               })
+               setData(searchedItems)
+               console.log("this is the search", search)
             }
             catch(err){ 
                 console.error("Failed to fetch tender applications", err)
             }
         }
         fetchData()
-    }, [])
+    }, [search, status])
 
     const totalBid = data.reduce((sum, item) => sum + Number(item.bid_amount || 0), 0)
     const avgBid = data.length > 0 ? totalBid / data.length : 0
@@ -152,6 +162,7 @@ export default function applications(){
                                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-400 dark:text-stone-500">Applications</p>
                                 <p className="mt-2 text-2xl font-bold tracking-tight text-stone-900 dark:text-white">{data.length}</p>
                                 <p className="mt-1 text-[11px] text-stone-500 dark:text-stone-400">On record</p>
+                              
                             </div>
                             <div className="liquid-pill rounded-[1.5rem] px-4 py-4">
                                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-400 dark:text-stone-500">Bid value</p>
@@ -178,89 +189,77 @@ export default function applications(){
                     ))}
                 </section>
 
-                <section className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
-                    <div className="liquid-glass-panel glass-hover relative overflow-hidden rounded-[1.75rem] p-5 sm:p-6 xl:col-span-5">
-                        <span aria-hidden className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/90 to-transparent dark:via-white/25" />
-                        <div className="flex items-start justify-between gap-3">
-                            <div>
-                                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-700/80 dark:text-emerald-300/80">Portfolio mix</p>
-                                <h2 className="mt-1 text-lg font-bold tracking-tight text-stone-900 dark:text-white">Category exposure</h2>
-                                <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">Bid value by tender category.</p>
-                            </div>
-                            <span className="liquid-pill rounded-full px-2.5 py-1 text-[10px] font-semibold text-stone-500 dark:text-stone-300">Sectors</span>
-                        </div>
-
-                        <ul className="mt-5 space-y-3">
-                            {categoryStats.map((stat) => (
-                                <li key={stat.category} className="rounded-2xl border border-white/50 bg-white/35 px-3 py-3 dark:border-white/10 dark:bg-white/5">
-                                    <div className="flex items-center justify-between gap-3">
-                                        <span className="truncate text-xs font-medium text-stone-700 dark:text-stone-200">{stat.category}</span>
-                                        <span className="shrink-0 text-xs font-semibold text-stone-900 dark:text-white">{money(stat.categoryTotal)}</span>
-                                    </div>
-                                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-900/5 dark:bg-white/10">
-                                        <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-lime-400" style={{ width: `${Math.max(stat.share, 2)}%` }} />
-                                    </div>
-                                    <p className="mt-1.5 text-[11px] text-stone-500 dark:text-stone-400">{stat.share.toFixed(0)}% of bid value</p>
-                                </li>
-                            ))}
-                            {data.length === 0 && (
-                                <li className="rounded-2xl border border-dashed border-stone-300/70 bg-white/25 px-4 py-8 text-sm text-stone-500 dark:border-white/15 dark:bg-white/5 dark:text-stone-400">
-                                    No category data yet.
-                                </li>
-                            )}
-                        </ul>
-                    </div>
-
-                    <div className="liquid-glass-panel glass-hover relative overflow-hidden rounded-[1.75rem] p-5 sm:p-6 xl:col-span-7">
-                        <span aria-hidden className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/90 to-transparent dark:via-white/25" />
-                        <div className="flex items-start justify-between gap-3">
-                            <div>
-                                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-700/80 dark:text-emerald-300/80">Status pulse</p>
-                                <h2 className="mt-1 text-lg font-bold tracking-tight text-stone-900 dark:text-white">Review status</h2>
-                                <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">Where each application currently stands.</p>
-                            </div>
-                            <span className="liquid-pill rounded-full px-2.5 py-1 text-[10px] font-semibold text-stone-500 dark:text-stone-300">Live tracker</span>
-                        </div>
-
-                        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            {statusStats.map((stat) => (
-                                <div key={stat.status} className="rounded-2xl border border-white/60 bg-white/40 px-4 py-4 dark:border-white/10 dark:bg-white/5">
-                                    <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ring-1 ${statusStyle(stat.status)}`}>
-                                        {stat.status}
-                                    </span>
-                                    <p className="mt-3 text-2xl font-bold tracking-tight text-stone-900 dark:text-white">{stat.count}</p>
-                                    <p className="text-[11px] text-stone-500 dark:text-stone-400">application{stat.count === 1 ? "" : "s"}</p>
-                                </div>
-                            ))}
-                            {data.length === 0 && (
-                                <p className="col-span-full rounded-2xl border border-dashed border-stone-300/70 bg-white/25 px-4 py-8 text-sm text-stone-500 dark:border-white/15 dark:bg-white/5 dark:text-stone-400">
-                                    Statuses will appear once an application is submitted.
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/60 pt-4 text-[11px] text-stone-500 dark:border-white/10 dark:text-stone-400">
-                            <span>Earliest applied {earliestApplied}</span>
-                            <span className="hidden h-1 w-1 rounded-full bg-stone-300 sm:block dark:bg-white/20" />
-                            <span>Nearest deadline {nearestDeadline}</span>
-                        </div>
-                    </div>
-                </section>
-
                 <section className="mt-8">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                         <div>
                             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-700/80 dark:text-emerald-300/80">Application ledger</p>
                             <h2 className="mt-1 text-xl font-bold tracking-tight text-stone-900 sm:text-2xl dark:text-white">Submitted applications</h2>
                             <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">Review bid details, deadlines, and proposal files.</p>
                         </div>
-                        <span className="liquid-pill inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-semibold text-stone-600 dark:text-stone-300">
-                            <span className="relative flex h-1.5 w-1.5">
-                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-                                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        <div className="flex w-full flex-wrap items-center gap-2.5 lg:w-auto lg:justify-end">
+                            <span className="inline-flex items-center gap-2 pr-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden>
+                                    <path d="M4 5h16" />
+                                    <path d="M7 12h10" />
+                                    <path d="M10 19h4" />
+                                </svg>
+                                Filters
                             </span>
-                            {data.length} on record
-                        </span>
+                            <label className="group relative block w-full sm:w-56">
+                                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 transition-colors group-focus-within:text-emerald-500 dark:text-stone-500 dark:group-focus-within:text-emerald-400">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden>
+                                        <circle cx="11" cy="11" r="7" />
+                                        <path d="m21 21-4.3-4.3" />
+                                    </svg>
+                                </span>
+                                <input
+                                    type="text"
+                                    placeholder="Search applications..."
+                                    value={search}
+                                    onChange={e => setSearch(e.target.value)}
+                                    className="w-full min-w-0 rounded-xl border border-white/60 bg-white/50 py-2.5 pl-10 pr-4 text-sm text-stone-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_24px_-16px_rgba(6,78,59,0.4)] outline-none backdrop-blur-xl transition placeholder:text-stone-400 focus:border-emerald-500/70 focus:bg-white/70 focus:shadow-[0_0_0_2px_rgba(16,185,129,0.22)] dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-stone-400 dark:focus:border-emerald-400/60 dark:focus:bg-white/10 dark:focus:shadow-[0_0_0_2px_rgba(52,211,153,0.18)]"
+                                />
+                            </label>
+                            <label className="group relative block min-w-[12rem] flex-1 sm:max-w-[14rem]">
+                                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 transition-colors group-focus-within:text-emerald-500 dark:text-stone-500 dark:group-focus-within:text-emerald-400">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden>
+                                        <path d="M3 7h18" />
+                                        <path d="M6 12h12" />
+                                        <path d="M9 17h6" />
+                                    </svg>
+                                </span>
+                                <select
+                                    value={status}
+                                    onChange={e => setStatus(e.target.value)}
+                                    className="w-full appearance-none rounded-xl border border-white/60 bg-white/50 py-2.5 pl-10 pr-10 text-sm text-stone-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_24px_-16px_rgba(6,78,59,0.4)] outline-none backdrop-blur-xl transition focus:border-emerald-500/70 focus:bg-white/70 focus:shadow-[0_0_0_2px_rgba(16,185,129,0.22)] dark:border-white/10 dark:bg-white/5 dark:text-white dark:focus:border-emerald-400/60 dark:focus:bg-white/10 dark:focus:shadow-[0_0_0_2px_rgba(52,211,153,0.18)]"
+                                >
+                                    <option value="" className="bg-white text-stone-900 dark:bg-[#101a16] dark:text-white">All statuses</option>
+                                    <option value="Pending" className="bg-white text-stone-900 dark:bg-[#101a16] dark:text-white">Pending</option>
+                                    <option value="Approved" className="bg-white text-stone-900 dark:bg-[#101a16] dark:text-white">Approved</option>
+                                </select>
+                                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 dark:text-stone-500">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden>
+                                        <path d="m6 9 6 6 6-6" />
+                                    </svg>
+                                </span>
+                            </label>
+                            {(search || status) && (
+                                <button
+                                    type="button"
+                                    onClick={() => { setSearch(""); setStatus("") }}
+                                    className="text-[11px] font-semibold text-emerald-700 underline decoration-emerald-500/30 underline-offset-2 transition hover:text-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200"
+                                >
+                                    Clear
+                                </button>
+                            )}
+                            <span className="inline-flex items-center gap-2 text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+                                <span className="relative flex h-1.5 w-1.5">
+                                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+                                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                </span>
+                                {data.length} on record
+                            </span>
+                        </div>
                     </div>
 
                     {data.length > 0 && (
@@ -336,10 +335,23 @@ export default function applications(){
                                     <path d="M9 13h6M9 17h4" />
                                 </svg>
                             </span>
-                            <p className="mt-4 text-lg font-semibold text-stone-800 dark:text-stone-100">No applications yet</p>
-                            <p className="mt-1 max-w-xl text-sm leading-relaxed text-stone-500 dark:text-stone-400">
-                                Applications you submit will appear here with their bid, status, deadlines, and proposal file.
+                            <p className="mt-4 text-lg font-semibold text-stone-800 dark:text-stone-100">
+                                {search || status ? "No matching applications" : "No applications yet"}
                             </p>
+                            <p className="mt-1 max-w-xl text-sm leading-relaxed text-stone-500 dark:text-stone-400">
+                                {search || status
+                                    ? "Try a different search term or status filter."
+                                    : "Applications you submit will appear here with their bid, status, deadlines, and proposal file."}
+                            </p>
+                            {(search || status) && (
+                                <button
+                                    type="button"
+                                    onClick={() => { setSearch(""); setStatus("") }}
+                                    className="mt-4 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-4 py-2 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-500/15 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300"
+                                >
+                                    Clear filters
+                                </button>
+                            )}
                         </div>
                     )}
                 </section>
